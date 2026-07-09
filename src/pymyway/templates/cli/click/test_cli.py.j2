@@ -1,0 +1,12 @@
+"""Tests for {{ project_name }} (Click)."""
+
+from click.testing import CliRunner
+
+from {{ package_name }}.cli import cli
+
+
+def test_hello():
+    runner = CliRunner()
+    result = runner.invoke(cli, ["hello", "World"])
+    assert result.exit_code == 0
+    assert "Hello, World!" in result.output

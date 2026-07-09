@@ -1,0 +1,52 @@
+[project]
+name = "{{ project_name }}"
+version = "0.1.0"
+description = "{{ description }}"
+requires-python = ">=3.10"
+dependencies = [
+{%- if framework == "fastapi" %}
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+{%- if orm == "sqlmodel" %}
+    "sqlmodel>=0.0.22",
+{%- endif %}
+{%- if db == "postgres" %}
+    "asyncpg>=0.30",
+{%- elif db == "sqlite" %}
+    "aiosqlite>=0.20",
+{%- endif %}
+{%- if migrations == "alembic" %}
+    "alembic>=1.14",
+{%- endif %}
+{%- if auth == "jwt" %}
+    "fastapi-users[sqlalchemy]>=14",
+{%- endif %}
+{%- elif framework == "django" %}
+    "django>=5.0",
+{%- if db == "postgres" %}
+    "psycopg[binary]>=3.2",
+{%- endif %}
+{%- elif framework == "flask" %}
+    "flask>=3.0",
+{%- if orm == "sqlalchemy" %}
+    "flask-sqlalchemy>=3.1",
+{%- endif %}
+{%- if db == "postgres" %}
+    "psycopg[binary]>=3.2",
+{%- endif %}
+{%- endif %}
+]
+
+[build-system]
+requires = ["uv_build>=0.11.7,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = ["pytest>=8.0", "ruff>=0.15"{% if framework == "fastapi" %}, "httpx>=0.27"{% elif framework == "django" %}, "pytest-django>=4.9"{% endif %}]
+
+[tool.ruff]
+line-length = 100
+{% if framework == "django" %}
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "{{ package_name }}.settings"
+{% endif %}

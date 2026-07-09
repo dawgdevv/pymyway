@@ -1,0 +1,16 @@
+"""Tests for {{ project_name }} (Flask)."""
+
+from {{ package_name }}.app import app
+
+client = app.test_client()
+
+
+def test_root():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "hello" in response.get_json()
+
+
+def test_health():
+    response = client.get("/health")
+    assert response.get_json() == {"status": "ok"}

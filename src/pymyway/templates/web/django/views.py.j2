@@ -1,0 +1,11 @@
+"""Views for {{ project_name }} (Django)."""
+
+from django.http import JsonResponse
+
+
+def root(request):
+    return JsonResponse({"hello": "{{ project_name }}", "service": "web"})
+
+
+def health(request):
+    return JsonResponse({"status": "ok"})

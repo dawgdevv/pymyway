@@ -1,0 +1,18 @@
+"""{{ project_name }} — CLI entry point (argparse)."""
+
+import argparse
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="{{ project_name }}", description="{{ description }}")
+    parser.add_argument("name", help="Who to greet")
+    return parser
+
+
+def main() -> None:
+    args = build_parser().parse_args()
+    print(f"Hello, {args.name}!")
+
+
+if __name__ == "__main__":
+    main()

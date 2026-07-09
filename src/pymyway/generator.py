@@ -1,197 +1,149 @@
-"""Renders the recommended CLI project scaffold onto disk using Jinja2."""
+"""Renders the recommended project scaffold onto disk, loading Jinja2 templates
+from the packaged `pymyway/templates/` subpackage.
+
+Layout per service:
+
+CLI (argparse|click|typer):
+    <target>/src/<package>/__init__.py
+    <target>/src/<package>/cli.py
+    <target>/tests/test_cli.py
+    <target>/pyproject.toml, README.md, .gitignore
+
+WEB fastapi:
+    <target>/src/<package>/__init__.py
+    <target>/src/<package>/main.py
+    <target>/tests/test_main.py
+    <target>/pyproject.toml, README.md, .gitignore
+
+WEB flask:
+    <target>/src/<package>/__init__.py
+    <target>/src/<package>/app.py
+    <target>/tests/test_app.py
+    <target>/pyproject.toml, README.md, .gitignore
+
+WEB django:
+    <target>/manage.py
+    <target>/src/<package>/__init__.py, settings.py, urls.py, asgi.py, wsgi.py, views.py
+    <target>/tests/test_views.py
+    <target>/pyproject.toml, README.md, .gitignore
+"""
 
 from pathlib import Path
 
-from jinja2 import Environment
+from jinja2 import Environment, PackageLoader, select_autoescape
 
-from pymyway.recommend import Recommendation
+from pymyway.recommend import Recommendation, TypeofService
 
-_ARGPARSE_MAIN = '''"""{{ project_name }} — CLI entry point (argparse)."""
+_ENV = Environment(
+    loader=PackageLoader("pymyway", "templates"),
+    autoescape=select_autoescape(disabled_extensions=("j2",), default=False),
+    keep_trailing_newline=True,
+)
 
-import argparse
-
-
-def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="{{ project_name }}", description="{{ description }}")
-    parser.add_argument("name", help="Who to greet")
-    return parser
-
-
-def main() -> None:
-    args = build_parser().parse_args()
-    print(f"Hello, {args.name}!")
-
-
-if __name__ == "__main__":
-    main()
-'''
-
-_CLICK_MAIN = '''"""{{ project_name }} — CLI entry point (Click)."""
-
-import click
-
-
-@click.group()
-def cli() -> None:
-    """{{ description }}"""
-
-
-@cli.command()
-@click.argument("name")
-def hello(name: str) -> None:
-    """Greet NAME."""
-    click.echo(f"Hello, {name}!")
-
-
-if __name__ == "__main__":
-    cli()
-'''
-
-_TYPER_MAIN = '''"""{{ project_name }} — CLI entry point (Typer)."""
-
-import typer
-
-app = typer.Typer(help="{{ description }}")
-
-
-@app.command()
-def hello(name: str) -> None:
-    """Greet NAME."""
-    typer.echo(f"Hello, {name}!")
-
-
-if __name__ == "__main__":
-    app()
-'''
-
-_TEST_MAIN = {
-    "argparse": '''"""Tests for {{ project_name }} (argparse)."""
-
-import subprocess
-import sys
-
-
-def test_hello():
-    result = subprocess.run(
-        [sys.executable, "-m", "{{ package_name }}.cli", "World"],
-        capture_output=True,
-        text=True,
-    )
-    assert "Hello, World!" in result.stdout
-''',
-    "click": '''"""Tests for {{ project_name }} (Click)."""
-
-from click.testing import CliRunner
-
-from {{ package_name }}.cli import cli
-
-
-def test_hello():
-    runner = CliRunner()
-    result = runner.invoke(cli, ["hello", "World"])
-    assert result.exit_code == 0
-    assert "Hello, World!" in result.output
-''',
-    "typer": '''"""Tests for {{ project_name }} (Typer)."""
-
-from typer.testing import CliRunner
-
-from {{ package_name }}.cli import app
-
-runner = CliRunner()
-
-
-def test_hello():
-    result = runner.invoke(app, ["hello", "World"])
-    assert result.exit_code == 0
-    assert "Hello, World!" in result.output
-''',
-}
-
-_PYPROJECT = '''[project]
-name = "{{ project_name }}"
-version = "0.1.0"
-description = "{{ description }}"
-requires-python = ">=3.10"
-dependencies = [
-{%- if framework == "click" %}
-    "click>=8.1",
-{%- elif framework == "typer" %}
-    "typer>=0.26",
-{%- endif %}
-{%- if supports_rich %}
-    "rich>=13.0",
-{%- endif %}
-]
-
-[project.scripts]
-{{ project_name }} = "{{ package_name }}.cli:{{ entry_point }}"
-
-[build-system]
-requires = ["uv_build>=0.11.7,<0.12.0"]
-build-backend = "uv_build"
-
-[dependency-groups]
-dev = ["pytest>=8.0", "ruff>=0.15"]
-
-[tool.ruff]
-line-length = 100
-'''
-
-_README = '''# {{ project_name }}
-
-{{ description }}
-
-**Framework:** {{ framework }}
-**Why:** {{ reason }}
-
-## Setup
-
-```bash
-uv sync
-uv run {{ project_name }} hello World
-```
-
-## Test
-
-```bash
-uv run pytest
-```
-{% if needs_pyinstaller %}
-## Building a standalone binary
-
-You said people running this shouldn't need Python installed. Use PyInstaller:
-
-```bash
-uv add --dev pyinstaller
-uv run pyinstaller --onefile src/{{ package_name }}/cli.py --name {{ project_name }}
-```
-
-The binary lands in `dist/{{ project_name }}`.
-{% endif %}
-'''
-
-_GITIGNORE = """__pycache__/
-*.pyc
-.venv/
-.pytest_cache/
-dist/
-build/
-*.egg-info/
-uv.lock
-"""
-
-_MAIN_BY_FRAMEWORK = {
-    "argparse": _ARGPARSE_MAIN,
-    "click": _CLICK_MAIN,
-    "typer": _TYPER_MAIN,
-}
-
-_ENTRY_POINT_BY_FRAMEWORK = {
+_ENTRY_POINT_BY_CLI_FRAMEWORK = {
     "argparse": "main",
     "click": "cli",
     "typer": "app",
 }
+
+
+def _render(rel: str, ctx: dict) -> str:
+    return _ENV.get_template(rel).render(**ctx)
+
+
+def _write(path: Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content)
+
+
+def _start_command(service: TypeofService, framework: str, project_name: str, package_name: str) -> str:
+    if service == TypeofService.CLI:
+        return f"uv run {project_name} hello World"
+    if framework == "fastapi":
+        return f"uv run uvicorn {package_name}.main:app --reload"
+    if framework == "flask":
+        return f"uv run flask --app {package_name}.app:app run --reload"
+    if framework == "django":
+        return "uv run python manage.py runserver"
+    return ""
+
+
+def _common_ctx(
+    project_name: str, description: str, rec: Recommendation, package_name: str
+) -> dict:
+    return {
+        "project_name": project_name,
+        "package_name": package_name,
+        "description": description,
+        "framework": rec.framework,
+        "reason": rec.reason,
+        "service": rec.service,
+        "start_command": _start_command(rec.service, rec.framework, project_name, package_name),
+    }
+
+
+def _gen_cli(target: Path, project_name: str, description: str, rec: Recommendation) -> None:
+    package_name = project_name.replace("-", "_")
+    ctx = _common_ctx(project_name, description, rec, package_name)
+    ctx["entry_point"] = _ENTRY_POINT_BY_CLI_FRAMEWORK[rec.framework]
+    ctx["supports_rich"] = rec.supports_rich
+    ctx["needs_pyinstaller"] = rec.needs_pyinstaller
+
+    src_pkg = target / "src" / package_name
+    tests = target / "tests"
+    _write(src_pkg / "__init__.py", "")
+    _write(src_pkg / "cli.py", _render(f"cli/{rec.framework}/cli.py.j2", ctx))
+    _write(tests / "test_cli.py", _render(f"cli/{rec.framework}/test_cli.py.j2", ctx))
+    _write(target / "pyproject.toml", _render("cli/pyproject.toml.j2", ctx))
+    _write(target / "README.md", _render("cli/README.md.j2", ctx))
+    _write(target / ".gitignore", _render("common/.gitignore.j2", ctx))
+
+    if rec.docker:
+        _write(target / "Dockerfile", _render("common/Dockerfile.j2", ctx))
+    if rec.ci:
+        _write(target / ".github" / "workflows" / "ci.yml", _render("common/ci.yml.j2", ctx))
+
+
+def _gen_web(target: Path, project_name: str, description: str, rec: Recommendation) -> None:
+    package_name = project_name.replace("-", "_")
+    ctx = _common_ctx(project_name, description, rec, package_name)
+    ctx["db"] = rec.db
+    ctx["orm"] = rec.orm
+    ctx["migrations"] = rec.migrations
+    ctx["auth"] = rec.auth
+    ctx["docker"] = rec.docker
+
+    src_pkg = target / "src" / package_name
+    tests = target / "tests"
+    _write(src_pkg / "__init__.py", "")
+
+    if rec.framework == "fastapi":
+        _write(src_pkg / "main.py", _render("web/fastapi/main.py.j2", ctx))
+        _write(tests / "test_main.py", _render("web/fastapi/test_main.py.j2", ctx))
+    elif rec.framework == "flask":
+        _write(src_pkg / "app.py", _render("web/flask/app.py.j2", ctx))
+        _write(tests / "test_app.py", _render("web/flask/test_app.py.j2", ctx))
+    elif rec.framework == "django":
+        _write(target / "manage.py", _render("web/django/manage.py.j2", ctx))
+        _write(src_pkg / "settings.py", _render("web/django/settings.py.j2", ctx))
+        _write(src_pkg / "urls.py", _render("web/django/urls.py.j2", ctx))
+        _write(src_pkg / "asgi.py", _render("web/django/asgi.py.j2", ctx))
+        _write(src_pkg / "wsgi.py", _render("web/django/wsgi.py.j2", ctx))
+        _write(src_pkg / "views.py", _render("web/django/views.py.j2", ctx))
+        _write(tests / "test_views.py", _render("web/django/test_views.py.j2", ctx))
+    else:
+        raise ValueError(f"Unknown web framework: {rec.framework}")
+
+    _write(target / "pyproject.toml", _render("web/pyproject.toml.j2", ctx))
+    _write(target / "README.md", _render("web/README.md.j2", ctx))
+    _write(target / ".gitignore", _render("common/.gitignore.j2", ctx))
+
+    if rec.docker:
+        _write(target / "Dockerfile", _render("common/Dockerfile.j2", ctx))
+        if rec.db == "postgres":
+            _write(target / "docker-compose.yml", _render("web/docker-compose.yml.j2", ctx))
+    if rec.ci:
+        _write(target / ".github" / "workflows" / "ci.yml", _render("common/ci.yml.j2", ctx))
 
 
 def generate_project(
@@ -201,32 +153,10 @@ def generate_project(
     rec: Recommendation,
 ) -> None:
     """Write a complete, runnable project to target_dir based on the recommendation."""
-    env = Environment()
-    package_name = project_name.replace("-", "_")
-
-    ctx = {
-        "project_name": project_name,
-        "package_name": package_name,
-        "description": description,
-        "framework": rec.framework,
-        "reason": rec.reason,
-        "supports_rich": rec.supports_rich,
-        "needs_pyinstaller": rec.needs_pyinstaller,
-        "entry_point": _ENTRY_POINT_BY_FRAMEWORK[rec.framework],
-    }
-
-    src_pkg = target_dir / "src" / package_name
-    tests_dir = target_dir / "tests"
-    src_pkg.mkdir(parents=True, exist_ok=True)
-    tests_dir.mkdir(parents=True, exist_ok=True)
-
-    (src_pkg / "__init__.py").write_text("")
-    (src_pkg / "cli.py").write_text(
-        env.from_string(_MAIN_BY_FRAMEWORK[rec.framework]).render(**ctx)
-    )
-    (tests_dir / "test_cli.py").write_text(
-        env.from_string(_TEST_MAIN[rec.framework]).render(**ctx)
-    )
-    (target_dir / "pyproject.toml").write_text(env.from_string(_PYPROJECT).render(**ctx))
-    (target_dir / "README.md").write_text(env.from_string(_README).render(**ctx))
-    (target_dir / ".gitignore").write_text(_GITIGNORE)
+    target_dir.mkdir(parents=True, exist_ok=True)
+    if rec.service == TypeofService.CLI:
+        _gen_cli(target_dir, project_name, description, rec)
+    elif rec.service == TypeofService.WEB:
+        _gen_web(target_dir, project_name, description, rec)
+    else:
+        raise ValueError(f"Unknown service: {rec.service}")

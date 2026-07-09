@@ -1,0 +1,51 @@
+# {{ project_name }}
+
+{{ description }}
+
+**Framework:** {{ framework }}
+**Why:** {{ reason }}
+
+## Setup
+
+```bash
+uv sync
+uv run {{ project_name }} hello World
+```
+
+## Test
+
+```bash
+uv run pytest
+```
+{% if needs_pyinstaller %}
+## Building a standalone binary
+
+You said people running this shouldn't need Python installed. Use PyInstaller:
+
+```bash
+uv add --dev pyinstaller
+uv run pyinstaller --onefile src/{{ package_name }}/cli.py --name {{ project_name }}
+```
+
+The binary lands in `dist/{{ project_name }}`.
+{% endif %}
+{% if docker or ci %}
+
+## Tooling
+{% endif %}
+{% if docker %}
+### Docker
+
+A `Dockerfile` is included. Build and run:
+
+```bash
+docker build -t {{ project_name }} .
+docker run {{ project_name }} hello World
+```
+{% endif %}
+{% if ci %}
+### CI
+
+A GitHub Actions workflow is at `.github/workflows/ci.yml`. It runs `uv sync`,
+`ruff check`, and `pytest` on every push and pull request.
+{% endif %}

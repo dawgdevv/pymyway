@@ -1,0 +1,49 @@
+# {{ project_name }}
+
+{{ description }}
+
+**Framework:** {{ framework }}
+**Why:** {{ reason }}
+
+## Setup
+
+```bash
+uv sync
+{{ start_command }}
+```
+
+## Test
+
+```bash
+uv run pytest
+```
+
+## Choices made for you
+
+- **Database:** {{ db }}
+- **ORM:** {{ orm }}
+- **Migrations:** {{ migrations }}
+- **Auth:** {{ auth }}
+{% if docker %}
+## Docker
+
+A `Dockerfile` is included (multi-stage, uv-based).
+{% if db == "postgres" %}
+A `docker-compose.yml` is also included so you can boot Postgres + the app together:
+
+```bash
+docker compose up --build
+```
+{% else %}
+```bash
+docker build -t {{ project_name }} .
+docker run -p 8000:8000 {{ project_name }}
+```
+{% endif %}
+{% endif %}
+{% if ci %}
+## CI
+
+A GitHub Actions workflow is at `.github/workflows/ci.yml`. It runs `uv sync`,
+`ruff check`, and `pytest` on every push and pull request.
+{% endif %}

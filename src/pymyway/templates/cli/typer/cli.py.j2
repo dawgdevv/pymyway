@@ -1,0 +1,20 @@
+"""{{ project_name }} — CLI entry point (Typer)."""
+
+import typer
+
+app = typer.Typer(help="{{ description }}")
+
+
+@app.callback()
+def _main() -> None:
+    """{{ description }}"""
+
+
+@app.command()
+def hello(name: str) -> None:
+    """Greet NAME."""
+    typer.echo(f"Hello, {name}!")
+
+
+if __name__ == "__main__":
+    app()

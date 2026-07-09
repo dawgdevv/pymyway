@@ -1,0 +1,19 @@
+"""{{ project_name }} — CLI entry point (Click)."""
+
+import click
+
+
+@click.group()
+def cli() -> None:
+    """{{ description }}"""
+
+
+@cli.command()
+@click.argument("name")
+def hello(name: str) -> None:
+    """Greet NAME."""
+    click.echo(f"Hello, {name}!")
+
+
+if __name__ == "__main__":
+    cli()

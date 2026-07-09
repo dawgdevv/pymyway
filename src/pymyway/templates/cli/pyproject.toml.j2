@@ -1,0 +1,28 @@
+[project]
+name = "{{ project_name }}"
+version = "0.1.0"
+description = "{{ description }}"
+requires-python = ">=3.10"
+dependencies = [
+{%- if framework == "click" %}
+    "click>=8.1",
+{%- elif framework == "typer" %}
+    "typer>=0.26",
+{%- endif %}
+{%- if supports_rich %}
+    "rich>=13.0",
+{%- endif %}
+]
+
+[project.scripts]
+{{ project_name }} = "{{ package_name }}.cli:{{ entry_point }}"
+
+[build-system]
+requires = ["uv_build>=0.11.7,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = ["pytest>=8.0", "ruff>=0.15"]
+
+[tool.ruff]
+line-length = 100

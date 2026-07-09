@@ -1,0 +1,21 @@
+"""{{ project_name }} — FastAPI app."""
+
+from fastapi import FastAPI
+
+app = FastAPI(title="{{ project_name }}", description="{{ description }}")
+
+
+@app.get("/")
+def root() -> dict:
+    return {"hello": "{{ project_name }}", "service": "web"}
+
+
+@app.get("/health")
+def health() -> dict:
+    return {"status": "ok"}
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run("{{ package_name }}.main:app", reload=True)
