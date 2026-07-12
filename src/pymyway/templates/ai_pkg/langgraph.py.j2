@@ -1,0 +1,11 @@
+"""{{ project_name }} — LangGraph integration.
+
+A minimal stateful graph with one node. Compile + invoke via `run_graph(...)`.
+"""
+
+from {{ package_name }} import ai_pkg
+
+
+def run_graph(user_input: str) -> str:
+    """Run the example graph and return the final state's `result`."""
+    return ai_pkg.langgraph_run(user_input)

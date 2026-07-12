@@ -11,6 +11,8 @@ No I/O, no prompts.
 from dataclasses import dataclass
 from enum import Enum
 
+from pymyway.ai_packages import AIPackage
+
 
 class TypeofService(str, Enum):
     CLI = "cli"
@@ -49,6 +51,15 @@ class ProjectShape(str, Enum):
     MICROSERVICE = "microservice"
 
 
+class WebFramework(str, Enum):
+    """The four web frameworks pymyway can scaffold."""
+
+    FASTAPI = "fastapi"
+    DJANGO = "django"
+    FLASK = "flask"
+    LITESTAR = "litestar"
+
+
 class Scale(str, Enum):
     HOBBY = "hobby"
     SMALL_TEAM = "small_team"
@@ -83,6 +94,7 @@ class CLIAnswers:
     distribution: Distribution
     docker: Toggle = Toggle.NO
     ci: Toggle = Toggle.YES
+    ai_packages: tuple[AIPackage, ...] = ()
 
     def __post_init__(self) -> None:
         self.typeofservice = TypeofService.CLI
@@ -97,6 +109,7 @@ class WebAnswers:
     admin_need: AdminNeed
     docker: Toggle = Toggle.YES
     ci: Toggle = Toggle.YES
+    ai_packages: tuple[AIPackage, ...] = ()
 
     def __post_init__(self) -> None:
         self.typeofservice = TypeofService.WEB
@@ -126,6 +139,7 @@ class Recommendation:
     # Toggles (both pipelines)
     docker: bool = False
     ci: bool = False
+    ai_packages: tuple["AIPackage", ...] = ()
     start_command: str = ""
 
 
@@ -135,6 +149,7 @@ def recommend_cli(answers: CLIAnswers) -> Recommendation:
     needs_binary = answers.distribution == Distribution.STANDALONE_BINARY
     docker = answers.docker == Toggle.YES
     ci = answers.ci == Toggle.YES
+    ai = answers.ai_packages
 
     if answers.complexity == Complexity.SINGLE and answers.audience == Audience.JUST_ME:
         return Recommendation(
@@ -146,6 +161,7 @@ def recommend_cli(answers: CLIAnswers) -> Recommendation:
             supports_rich=False,
             docker=docker,
             ci=ci,
+            ai_packages=ai,
         )
 
     if answers.dev_style == DevStyle.TYPE_HINTS:
@@ -158,6 +174,7 @@ def recommend_cli(answers: CLIAnswers) -> Recommendation:
             supports_rich=True,
             docker=docker,
             ci=ci,
+            ai_packages=ai,
         )
 
     if answers.complexity in (Complexity.SUBCOMMANDS, Complexity.NESTED) or (
@@ -172,6 +189,7 @@ def recommend_cli(answers: CLIAnswers) -> Recommendation:
             supports_rich=True,
             docker=docker,
             ci=ci,
+            ai_packages=ai,
         )
 
     return Recommendation(
@@ -183,6 +201,7 @@ def recommend_cli(answers: CLIAnswers) -> Recommendation:
         supports_rich=False,
         docker=docker,
         ci=ci,
+        ai_packages=ai,
     )
 
 
@@ -194,6 +213,11 @@ def recommend_web(answers: WebAnswers) -> Recommendation:
         framework = "django"
         reason = ("Batteries-included: ORM, admin panel, migrations and auth all ship "
                   "out of the box — fastest path to a working full-stack app.")
+    elif answers.shape == ProjectShape.MICROSERVICE and answers.async_need == AsyncNeed.YES:
+        framework = "litestar"
+        reason = ("Async-first with a powerful dependency-injection system and strict "
+                  "typing — excellent for structured microservices that need validated "
+                  "I/O and clean service boundaries.")
     elif answers.shape == ProjectShape.PURE_API and answers.async_need == AsyncNeed.YES:
         framework = "fastapi"
         reason = ("Async-first with automatic OpenAPI docs — best fit for "
@@ -222,7 +246,7 @@ def recommend_web(answers: WebAnswers) -> Recommendation:
         orm = "django"
         migrations = "django"
         auth = "django"
-    elif framework == "fastapi":
+    elif framework in ("fastapi", "litestar"):
         db = "postgres" if prod_scale else "sqlite"
         orm = "sqlmodel"
         migrations = "alembic"
@@ -235,6 +259,7 @@ def recommend_web(answers: WebAnswers) -> Recommendation:
 
     docker = answers.docker == Toggle.YES
     ci = answers.ci == Toggle.YES
+    ai = answers.ai_packages
 
     return Recommendation(
         service=TypeofService.WEB,
@@ -246,6 +271,7 @@ def recommend_web(answers: WebAnswers) -> Recommendation:
         auth=auth,
         docker=docker,
         ci=ci,
+        ai_packages=ai,
     )
 
 

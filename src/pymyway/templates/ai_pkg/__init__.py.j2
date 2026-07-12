@@ -1,0 +1,59 @@
+"""{{ project_name }} — AI package glue.
+
+Each chosen AI package is initialised here so the rest of the codebase calls
+one small, replaceable surface. Tests monkeypatch these functions so they run
+without network access or API keys.
+"""
+
+from __future__ import annotations
+
+
+{% if "langchain" in ai_packages %}
+def langchain_ask(question: str) -> str:
+    """Answer a question using LangChain + the installed provider.
+
+    Requires an API key in the environment (e.g. OPENAI_API_KEY) and a
+    provider package such as langchain-openai.
+    """
+    from langchain_core.messages import HumanMessage
+    from langchain_openai import ChatOpenAI
+
+    llm = ChatOpenAI()
+    response = llm.invoke([HumanMessage(content=question)])
+    return response.content
+
+
+{% endif %}
+{% if "langgraph" in ai_packages %}
+def langgraph_run(user_input: str) -> str:
+    """Run a tiny one-node LangGraph and return the final `result`."""
+    from typing_extensions import TypedDict
+
+    from langgraph.graph import END, START, StateGraph
+
+    class State(TypedDict):
+        input: str
+        result: str
+
+    def echo(state: State) -> dict:
+        return {"result": f"echo: {state['input']}"}
+
+    graph = (
+        StateGraph(State)
+        .add_node("echo", echo)
+        .add_edge(START, "echo")
+        .add_edge("echo", END)
+        .compile()
+    )
+    return graph.invoke({"input": user_input})["result"]
+
+
+{% endif %}
+{% if "litellm" in ai_packages %}
+def litellm_complete(prompt: str, model: str = "gpt-4o-mini") -> str:
+    """Call any LiteLLM-supported provider with a unified API."""
+    import litellm
+
+    response = litellm.completion(model=model, messages=[{"content": prompt, "role": "user"}])
+    return response.choices[0].message.content
+{% endif %}

@@ -3,6 +3,7 @@
 import subprocess
 import sys
 
+from pymyway.ai_packages import AIPackage
 from pymyway.generator import generate_project
 from pymyway.recommend import Recommendation, TypeofService
 
@@ -126,3 +127,76 @@ def test_tools_off_by_default(tmp_path):
     generate_project(target, "no-tools", "Demo.", rec)
     assert not (target / "Dockerfile").exists()
     assert not (target / ".github").exists()
+
+
+def test_generate_litestar_project(tmp_path):
+    rec = _web_rec("litestar", orm="sqlmodel", auth="jwt", db="sqlite", docker=True, ci=True)
+    target = tmp_path / "demo-litestar"
+    generate_project(target, "demo-litestar", "A Litestar app.", rec)
+
+    assert (target / "src" / "demo_litestar" / "main.py").exists()
+    assert "Litestar" in (target / "src" / "demo_litestar" / "main.py").read_text()
+    assert (target / "tests" / "test_main.py").exists()
+    pyproj = (target / "pyproject.toml").read_text()
+    assert "litestar" in pyproj
+    assert "httpx" in pyproj
+
+
+def test_generate_ai_pkg_modules(tmp_path):
+    rec = _cli_rec("typer", supports_rich=True, docker=False, ci=False)
+    rec = Recommendation(
+        service=TypeofService.CLI,
+        framework="typer",
+        reason="test",
+        supports_rich=True,
+        needs_pyinstaller=False,
+        docker=False,
+        ci=False,
+        ai_packages=(AIPackage.LANGCHAIN, AIPackage.LANGGRAPH, AIPackage.LITELLM),
+    )
+    target = tmp_path / "ai-tool"
+    generate_project(target, "ai-tool", "An AI tool.", rec)
+
+    ai_dir = target / "src" / "ai_tool" / "ai_pkg"
+    assert (ai_dir / "__init__.py").exists()
+    assert (ai_dir / "langchain.py").exists()
+    assert (ai_dir / "langgraph.py").exists()
+    assert (ai_dir / "litellm.py").exists()
+
+    assert (target / "tests" / "test_langchain.py").exists()
+    assert (target / "tests" / "test_langgraph.py").exists()
+    assert (target / "tests" / "test_litellm.py").exists()
+
+    pyproj = (target / "pyproject.toml").read_text()
+    assert "langchain" in pyproj
+    assert "langgraph" in pyproj
+    assert "litellm" in pyproj
+    assert "typer" in pyproj
+
+    readme = (target / "README.md").read_text()
+    assert "AI packages" in readme
+
+
+def test_generate_ai_pkg_rest_works(tmp_path):
+    """Verify the ai_pkg __init__ template renders valid Python for a single AI package."""
+    rec = _web_rec("fastapi", docker=False, ci=False)
+    rec = Recommendation(
+        service=TypeofService.WEB,
+        framework="fastapi",
+        reason="test",
+        db="sqlite",
+        orm="sqlmodel",
+        migrations="none",
+        auth="none",
+        docker=False,
+        ci=False,
+        ai_packages=(AIPackage.LANGCHAIN,),
+    )
+    target = tmp_path / "ai-web"
+    generate_project(target, "ai-web", "AI web.", rec)
+    assert (target / "src" / "ai_web" / "ai_pkg" / "__init__.py").exists()
+    init = (target / "src" / "ai_web" / "ai_pkg" / "__init__.py").read_text()
+    # When only langchain is selected, only langchain_ask should be present
+    assert "def langchain_ask" in init
+    assert "def litellm_complete" not in init
+    assert "def langgraph_run" not in init

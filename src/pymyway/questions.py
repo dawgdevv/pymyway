@@ -7,11 +7,15 @@ Flow:
 """
 
 import re
-from typing import Tuple, Union
+from typing import List, Tuple, Union
 
 import questionary
 from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table
 
+from pymyway.ai_packages import AIPackage, spec_for
+from pymyway.pystats import fetch_package_info, human_downloads
 from pymyway.recommend import (
     AdminNeed,
     Answers,
@@ -73,6 +77,46 @@ def ask_service_type() -> TypeofService:
             ],
         )
     )
+
+
+def _show_ai_pkg_info(pkg: AIPackage) -> None:
+    """Fetch live PyPI stats and display them in a Rich panel before the user selects."""
+    spec = spec_for(pkg)
+    info = fetch_package_info(spec.pypi_name)
+    table = Table(show_header=False, box=None, padding=(0, 1))
+    table.add_row("[bold]Package[/bold]", spec.pypi_name)
+    table.add_row("[bold]Version[/bold]", info.version)
+    table.add_row("[bold]Last upload[/bold]", info.last_upload[:10] if info.last_upload != "unknown" else "unknown")
+    table.add_row("[bold]Downloads[/bold]", human_downloads(info.downloads_month))
+    table.add_row("[bold]Summary[/bold]", info.summary or "—")
+    if info.homepage:
+        table.add_row("[bold]Homepage[/bold]", info.homepage)
+    console.print(Panel(table, title=f"[bold cyan]{spec.option.value}[/bold cyan]",
+                        subtitle=f"[dim]{spec.why}[/dim]"))
+
+
+def ask_ai_packages() -> List[AIPackage]:
+    """Ask which AI packages to include. Shows live PyPI stats for each on selection."""
+    console.print("\n[bold cyan]AI packages[/bold cyan] — select any you want wired in.")
+    console.print("[dim]Live stats are fetched from PyPI for each package as you select it.[/dim]\n")
+
+    selected: List[AIPackage] = []
+    remaining = list(AIPackage)
+    while remaining:
+        choices = [
+            questionary.Choice(spec_for(p).label, value=p)
+            for p in remaining
+        ]
+        choices.append(questionary.Choice("— Done / skip AI packages —", value=None))
+        pick = _ask(questionary.select("Add an AI package:", choices=choices))
+        if pick is None:
+            break
+        _show_ai_pkg_info(pick)
+        selected.append(pick)
+        remaining.remove(pick)
+        console.print(f"  [green]Added: {pick.value}[/green]\n")
+
+    return selected
 
 
 def _ask_toggle(question: str, default: Toggle = Toggle.YES) -> Toggle:
@@ -137,6 +181,7 @@ def ask_cli_questions() -> CLIAnswers:
     )
     docker = _ask_toggle("Scaffold a Dockerfile for this CLI?", default=Toggle.NO)
     ci = _ask_toggle("Add a GitHub Actions CI workflow (uv + ruff + pytest)?", default=Toggle.YES)
+    ai_packages = tuple(ask_ai_packages())
     return CLIAnswers(
         typeofservice=TypeofService.CLI,
         complexity=complexity,
@@ -145,6 +190,7 @@ def ask_cli_questions() -> CLIAnswers:
         distribution=distribution,
         docker=docker,
         ci=ci,
+        ai_packages=ai_packages,
     )
 
 
@@ -189,6 +235,7 @@ def ask_web_questions() -> WebAnswers:
     )
     docker = _ask_toggle("Scaffold a Dockerfile (+ docker-compose for Postgres)?", default=Toggle.YES)
     ci = _ask_toggle("Add a GitHub Actions CI workflow (uv + ruff + pytest)?", default=Toggle.YES)
+    ai_packages = tuple(ask_ai_packages())
     return WebAnswers(
         typeofservice=TypeofService.WEB,
         shape=shape,
@@ -197,6 +244,7 @@ def ask_web_questions() -> WebAnswers:
         admin_need=admin_need,
         docker=docker,
         ci=ci,
+        ai_packages=ai_packages,
     )
 
 

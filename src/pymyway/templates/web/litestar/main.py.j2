@@ -1,0 +1,22 @@
+"""{{ project_name }} — Litestar app."""
+
+from litestar import Litestar, get
+
+
+@get("/", sync_to_thread=False)
+def root() -> dict:
+    return {"hello": "{{ project_name }}", "service": "web"}
+
+
+@get("/health", sync_to_thread=False)
+def health() -> dict:
+    return {"status": "ok"}
+
+
+app = Litestar(route_handlers=[root, health])
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run("{{ package_name }}.main:app", reload=True)

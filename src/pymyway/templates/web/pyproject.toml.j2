@@ -21,6 +21,20 @@ dependencies = [
 {%- if auth == "jwt" %}
     "fastapi-users[sqlalchemy]>=14",
 {%- endif %}
+{%- elif framework == "litestar" %}
+    "litestar>=2.15",
+    "uvicorn[standard]>=0.32",
+{%- if orm == "sqlmodel" %}
+    "sqlmodel>=0.0.22",
+{%- endif %}
+{%- if db == "postgres" %}
+    "asyncpg>=0.30",
+{%- elif db == "sqlite" %}
+    "aiosqlite>=0.20",
+{%- endif %}
+{%- if migrations == "alembic" %}
+    "alembic>=1.14",
+{%- endif %}
 {%- elif framework == "django" %}
     "django>=5.0",
 {%- if db == "postgres" %}
@@ -35,6 +49,9 @@ dependencies = [
     "psycopg[binary]>=3.2",
 {%- endif %}
 {%- endif %}
+{%- for dep in ai_deps %}
+    "{{ dep }}",
+{%- endfor %}
 ]
 
 [build-system]
@@ -42,7 +59,7 @@ requires = ["uv_build>=0.11.7,<0.12.0"]
 build-backend = "uv_build"
 
 [dependency-groups]
-dev = ["pytest>=8.0", "ruff>=0.15"{% if framework == "fastapi" %}, "httpx>=0.27"{% elif framework == "django" %}, "pytest-django>=4.9"{% endif %}]
+dev = ["pytest>=8.0", "ruff>=0.15"{% if framework in ("fastapi", "litestar") %}, "httpx>=0.27"{% elif framework == "django" %}, "pytest-django>=4.9"{% endif %}]
 
 [tool.ruff]
 line-length = 100

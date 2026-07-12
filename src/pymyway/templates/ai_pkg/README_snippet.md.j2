@@ -1,0 +1,13 @@
+{% if ai_packages %}
+## AI packages
+
+The following AI libraries are wired in under `src/{{ package_name }}/ai_pkg/`:
+
+{% for ai in ai_packages %}
+- **{{ ai.label }}**
+  - _{{ ai.why }}_
+{% endfor %}
+
+Set the relevant API keys in your environment (e.g. `OPENAI_API_KEY`,
+`ANTHROPIC_API_KEY`). Tests are monkeypatched so they run offline.
+{% endif %}

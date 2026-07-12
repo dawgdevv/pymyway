@@ -1,0 +1,8 @@
+"""Tests for {{ project_name }} — LangChain glue (offline, monkeypatched)."""
+
+from {{ package_name }} import ai_pkg
+
+
+def test_langchain_ask(monkeypatch):
+    monkeypatch.setattr(ai_pkg, "langchain_ask", lambda q: f"answer: {q}")
+    assert ai_pkg.langchain_ask("hi") == "answer: hi"

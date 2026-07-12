@@ -12,6 +12,9 @@ dependencies = [
 {%- if supports_rich %}
     "rich>=13.0",
 {%- endif %}
+{%- for dep in ai_deps %}
+    "{{ dep }}",
+{%- endfor %}
 ]
 
 [project.scripts]

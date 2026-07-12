@@ -1,0 +1,8 @@
+"""Tests for {{ project_name }} — LangGraph glue (offline, monkeypatched)."""
+
+from {{ package_name }} import ai_pkg
+
+
+def test_langgraph_run(monkeypatch):
+    monkeypatch.setattr(ai_pkg, "langgraph_run", lambda s: f"echo: {s}")
+    assert ai_pkg.langgraph_run("hello") == "echo: hello"
