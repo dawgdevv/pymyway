@@ -12,10 +12,8 @@ from typing import List, Tuple, Union
 import questionary
 from rich.console import Console
 from rich.panel import Panel
-from rich.table import Table
 
 from pymyway.ai_packages import AIPackage, spec_for
-from pymyway.pystats import fetch_package_info, human_downloads
 from pymyway.recommend import (
     AdminNeed,
     Answers,
@@ -80,19 +78,15 @@ def ask_service_type() -> TypeofService:
 
 
 def _show_ai_pkg_info(pkg: AIPackage) -> None:
-    """Fetch live PyPI stats and display them in a Rich panel before the user selects."""
+    """Display the package's rationale in a Rich panel on selection."""
     spec = spec_for(pkg)
-    info = fetch_package_info(spec.pypi_name)
-    table = Table(show_header=False, box=None, padding=(0, 1))
-    table.add_row("[bold]Package[/bold]", spec.pypi_name)
-    table.add_row("[bold]Version[/bold]", info.version)
-    table.add_row("[bold]Last upload[/bold]", info.last_upload[:10] if info.last_upload != "unknown" else "unknown")
-    table.add_row("[bold]Downloads[/bold]", human_downloads(info.downloads_month))
-    table.add_row("[bold]Summary[/bold]", info.summary or "—")
-    if info.homepage:
-        table.add_row("[bold]Homepage[/bold]", info.homepage)
-    console.print(Panel(table, title=f"[bold cyan]{spec.option.value}[/bold cyan]",
-                        subtitle=f"[dim]{spec.why}[/dim]"))
+    console.print(Panel(
+        f"[dim]{spec.why}[/dim]",
+        title=f"[bold cyan]{spec.option.value}[/bold cyan] — {spec.pypi_name}",
+    ))
+
+
+_DONE = "__done__"
 
 
 def ask_ai_packages() -> List[AIPackage]:
@@ -107,9 +101,9 @@ def ask_ai_packages() -> List[AIPackage]:
             questionary.Choice(spec_for(p).label, value=p)
             for p in remaining
         ]
-        choices.append(questionary.Choice("— Done / skip AI packages —", value=None))
+        choices.append(questionary.Choice("— Done / skip AI packages —", value=_DONE))
         pick = _ask(questionary.select("Add an AI package:", choices=choices))
-        if pick is None:
+        if pick == _DONE:
             break
         _show_ai_pkg_info(pick)
         selected.append(pick)

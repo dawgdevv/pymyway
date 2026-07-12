@@ -9,7 +9,6 @@ from rich.panel import Panel
 
 from pymyway.ai_packages import AIPackage
 from pymyway.generator import generate_project
-from pymyway.pystats import fetch_package_info, human_downloads
 from pymyway.questions import ask_questions
 from pymyway.recommend import (
     AdminNeed,
@@ -117,14 +116,11 @@ def main(
     rec = recommend(answers)
 
     if rec.ai_packages:
-        console.print("\n[bold]AI packages — live PyPI stats:[/bold]")
         from pymyway.ai_packages import spec_for
+        console.print("\n[bold]AI packages:[/bold]")
         for pkg in rec.ai_packages:
-            info = fetch_package_info(spec_for(pkg).pypi_name)
-            console.print(
-                f"  [cyan]{pkg.value}[/cyan] v{info.version} — "
-                f"{human_downloads(info.downloads_month)} — {info.summary}"
-            )
+            spec = spec_for(pkg)
+            console.print(f"  [cyan]{pkg.value}[/cyan] — {spec.why}")
 
     console.print(
         Panel(

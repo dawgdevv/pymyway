@@ -3,12 +3,9 @@
 The catalog maps a logical option (LangChain / LangGraph / LiteLLM) to:
   * the PyPI package name(s) to add to pyproject.toml
   * the template module name (under templates/ai_pkg/<name>.py.j2)
-  * a one-line "why" shown next to the live stats panel
+  * a one-line "why" shown next to the package name on selection
 
-Live stats (version, last upload, downloads/mo) are fetched from PyPI at
-selection time — see pymyway.pystats — so this catalog intentionally stores
-NO hardcoded popularity numbers (PRD §7: keep recommendation currency
-data-driven, revisited on a cadence, not baked in).
+PRD §7 recommends revisiting these defaults on a quarterly cadence.
 """
 
 from dataclasses import dataclass

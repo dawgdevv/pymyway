@@ -28,7 +28,7 @@ That starts the interactive flow:
    - **CLI** → complexity / audience / dev style / distribution → argparse | Click | Typer
    - **Web** → shape / scale / async / admin → FastAPI | Django | Flask | Litestar
 4. **Tooling toggles** — Dockerfile + GitHub Actions CI
-5. **AI packages** *(optional)* — pick LangChain, LangGraph, LiteLLM (or skip); live PyPI stats (version, downloads/mo, last upload) are fetched and shown for each selection
+5. **AI packages** *(optional)* — pick LangChain, LangGraph, LiteLLM (or skip); a rationale panel is shown for each selection
 
 ### Non-interactive / CI mode
 
@@ -45,7 +45,7 @@ uvx pymyway --ci --service web --project-name my-api \
   --docker yes --ci-toggle yes
 ```
 
-With AI packages (live stats shown on stdout):
+With AI packages (rationale shown on stdout):
 
 ```bash
 uvx pymyway --ci --service cli --project-name ai-tool \
@@ -96,7 +96,7 @@ Each web scaffold auto-derives a sensible supporting stack (DB, ORM, migrations,
 
 ### AI packages *(optional)*
 
-When selected, an `ai_pkg/` subpackage is added under `src/<package>/`. Three options, each backed by live PyPI stats (fetched at selection time — version, downloads/mo, last upload, summary):
+When selected, an `ai_pkg/` subpackage is added under `src/<package>/`. Three options:
 
 | Package | When to pick |
 |---|---|
